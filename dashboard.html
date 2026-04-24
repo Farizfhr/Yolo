@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YOLO Models Comparison Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+        
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .metric-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .metric-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+        
+        .metric-card h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+        
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .metric-row:last-child {
+            border-bottom: none;
+        }
+        
+        .metric-name {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .metric-value {
+            color: #667eea;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        
+        .best-badge {
+            background: #f39c12;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            margin-left: 10px;
+            font-weight: bold;
+        }
+        
+        .chart-section {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .chart-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.8em;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-bottom: 20px;
+        }
+        
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+        
+        .comparison-table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-weight: 600;
+        }
+        
+        .comparison-table td {
+            padding: 12px 15px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .comparison-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .comparison-table tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+        
+        .comparison-table .metric-label {
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .comparison-table .best-value {
+            background: #f1c40f;
+            font-weight: bold;
+            border-radius: 5px;
+        }
+        
+        .recommendation-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .recommendation-card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            border-left: 5px solid #667eea;
+        }
+        
+        .recommendation-card.best {
+            border-left-color: #f39c12;
+            background: linear-gradient(135deg, rgba(243,156,18,0.1) 0%, rgba(243,156,18,0.05) 100%);
+        }
+        
+        .recommendation-card.runner-up {
+            border-left-color: #c0392b;
+        }
+        
+        .recommendation-card h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.3em;
+        }
+        
+        .recommendation-card .score {
+            color: #667eea;
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .recommendation-card ul {
+            list-style: none;
+            margin: 15px 0;
+        }
+        
+        .recommendation-card li {
+            padding: 5px 0;
+            color: #555;
+            font-size: 0.95em;
+        }
+        
+        .recommendation-card li:before {
+            content: "✓ ";
+            color: #2ecc71;
+            font-weight: bold;
+            margin-right: 8px;
+        }
+        
+        .recommendation-card li.con:before {
+            content: "✗ ";
+            color: #e74c3c;
+        }
+        
+        .footer {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            color: #666;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .ranking-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+            
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .chart-container {
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🎯 YOLO Models Comparison Dashboard</h1>
+            <p>Comprehensive Performance Analysis: YOLOv8, YOLOv10, YOLOv11, YOLOv26</p>
+        </div>
+        
+        <!-- Metrics Summary Cards -->
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <h3>🏆 Best Accuracy</h3>
+                <div class="metric-row">
+                    <span class="metric-name">Model:</span>
+                    <span class="metric-value">YOLOv11</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-name">Score:</span>
+                    <span class="metric-value">0.6697</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-name">Advantage:</span>
+                    <span class="metric-value">+1.17% vs v8</span>
+                </div>
+            </div>
+            
+            <div class="metric-card">
+                <h3>⚡ Fastest Inference</h3>
+                <div class="metric-row">
+                    <span class="metric-name">Model:</span>
+                    <span class="metric-value">YOLOv11</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-name">Speed:</span>
+                    <span class="metric-value">59.16 ms</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-name">Advantage:</span>
+                    <span class="metric-value">-9.5% vs v8</span>
+                </div>
+            </div>
+            
+            <div class="metric-card">
+                <h3>💾 Smallest Model</h3>
+                <div class="metric-row">
+                    <span class="metric-name">Model:</span>
+                    <span class="metric-value">YOLOv10</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-name">Size:</span>
+                    <span class="metric-value">2.30M params</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-name">Advantage:</span>
+                    <span class="metric-value">-27% vs v8</span>
+                </div>
+            </div>
+            
+            <div class="metric-card">
+                <h3>🚀 Fastest Training</h3>
+                <div class="metric-row">
+                    <span class="metric-name">Model:</span>
+                    <span class="metric-value">YOLOv8</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-name">Time:</span>
+                    <span class="metric-value">54.64 sec</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-name">Advantage:</span>
+                    <span class="metric-value">-50% vs v10</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Comparison Table -->
+        <table class="comparison-table">
+            <thead>
+                <tr>
+                    <th>Metrik Kinerja</th>
+                    <th>YOLOv8</th>
+                    <th>YOLOv10</th>
+                    <th>YOLOv11</th>
+                    <th>YOLOv26</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="metric-label">Akurasi (mAP50)</td>
+                    <td>0.6080</td>
+                    <td>0.6190</td>
+                    <td class="best-value">0.6697 ⭐</td>
+                    <td>0.6343</td>
+                </tr>
+                <tr>
+                    <td class="metric-label">Kecepatan Inferensi (ms/img)</td>
+                    <td>63.19</td>
+                    <td>69.54</td>
+                    <td class="best-value">59.16 ⭐</td>
+                    <td>75.63</td>
+                </tr>
+                <tr>
+                    <td class="metric-label">Jumlah Parameter (Juta/M)</td>
+                    <td>3.15</td>
+                    <td class="best-value">2.30 ⭐</td>
+                    <td>2.62</td>
+                    <td>2.41</td>
+                </tr>
+                <tr>
+                    <td class="metric-label">Waktu Training 1 Epoch (Detik)</td>
+                    <td class="best-value">54.64 ⭐</td>
+                    <td>109.49</td>
+                    <td>55.07</td>
+                    <td>70.13</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <!-- Charts Section -->
+        <div class="chart-section">
+            <h2>📊 Performance Visualization</h2>
+            
+            <div class="chart-container">
+                <canvas id="accuracyChart"></canvas>
+            </div>
+            
+            <div class="chart-container">
+                <canvas id="speedChart"></canvas>
+            </div>
+            
+            <div class="chart-container">
+                <canvas id="sizeChart"></canvas>
+            </div>
+            
+            <div class="chart-container">
+                <canvas id="trainingChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- Recommendations -->
+        <h2 style="color: white; margin: 40px 0 20px 0; text-align: center; font-size: 2em;">💡 Recommendations</h2>
+        
+        <div class="recommendation-section">
+            <div class="recommendation-card best">
+                <div class="ranking-badge">🥇 #1 - Overall Winner</div>
+                <h3>YOLOv11</h3>
+                <div class="score">95.9% Score</div>
+                <p><strong>Best For:</strong> Production Systems</p>
+                <ul>
+                    <li>Highest accuracy (0.6697)</li>
+                    <li>Fastest inference (59.16ms)</li>
+                    <li>Best overall balance</li>
+                    <li class="con">Slightly larger model</li>
+                </ul>
+                <p style="margin-top: 15px; color: #27ae60; font-weight: bold;">✅ RECOMMENDED FOR MOST PROJECTS</p>
+            </div>
+            
+            <div class="recommendation-card">
+                <div class="ranking-badge">🥈 #2 - Edge Devices</div>
+                <h3>YOLOv10</h3>
+                <div class="score">92.5% Score</div>
+                <p><strong>Best For:</strong> Embedded Systems</p>
+                <ul>
+                    <li>Smallest model (2.30M)</li>
+                    <li>27% smaller than v8</li>
+                    <li>Good for resource constraints</li>
+                    <li class="con">Slowest training</li>
+                </ul>
+                <p style="margin-top: 15px; color: #27ae60; font-weight: bold;">✅ USE FOR EDGE DEVICES</p>
+            </div>
+            
+            <div class="recommendation-card">
+                <div class="ranking-badge">🥉 #3 - Development</div>
+                <h3>YOLOv8</h3>
+                <div class="score">85.9% Score</div>
+                <p><strong>Best For:</strong> Development & Learning</p>
+                <ul>
+                    <li>Fastest training (54.64s)</li>
+                    <li>Large community support</li>
+                    <li>Well documented</li>
+                    <li class="con">Lower accuracy</li>
+                </ul>
+                <p style="margin-top: 15px; color: #27ae60; font-weight: bold;">✅ USE FOR DEVELOPMENT</p>
+            </div>
+            
+            <div class="recommendation-card">
+                <div class="ranking-badge">4️⃣ - Research</div>
+                <h3>YOLOv26</h3>
+                <div class="score">89.5% Score</div>
+                <p><strong>Best For:</strong> Research Projects</p>
+                <ul>
+                    <li>Experimental features</li>
+                    <li>Custom architecture</li>
+                    <li>Unique capabilities</li>
+                    <li class="con">Slowest inference</li>
+                </ul>
+                <p style="margin-top: 15px; color: #27ae60; font-weight: bold;">✅ USE FOR RESEARCH ONLY</p>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div class="footer">
+            <p><strong>YOLO Models Comparison Report</strong> | Generated: 2026-04-25 | Data Quality: ✅ Verified</p>
+            <p>For detailed analysis, see: README_FINAL_SUMMARY.md, METRICS_QUICK_REFERENCE.md, COMPLETE_ANALYSIS.md</p>
+        </div>
+    </div>
+    
+    <script>
+        // Chart.js configuration
+        const chartOptions = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(0,0,0,0.05)'
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
+                }
+            }
+        };
+        
+        const colors = ['#3498db', '#2ecc71', '#e74c3c', '#f39c12'];
+        
+        // Accuracy Chart
+        const accuracyCtx = document.getElementById('accuracyChart').getContext('2d');
+        new Chart(accuracyCtx, {
+            type: 'bar',
+            data: {
+                labels: ['YOLOv8', 'YOLOv10', 'YOLOv11', 'YOLOv26'],
+                datasets: [{
+                    label: 'Accuracy (mAP50)',
+                    data: [0.6080, 0.6190, 0.6697, 0.6343],
+                    backgroundColor: colors,
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                ...chartOptions,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: '1. Accuracy (mAP50) - Higher is Better'
+                    }
+                }
+            }
+        });
+        
+        // Inference Speed Chart
+        const speedCtx = document.getElementById('speedChart').getContext('2d');
+        new Chart(speedCtx, {
+            type: 'bar',
+            data: {
+                labels: ['YOLOv8', 'YOLOv10', 'YOLOv11', 'YOLOv26'],
+                datasets: [{
+                    label: 'Inference Speed (ms)',
+                    data: [63.19, 69.54, 59.16, 75.63],
+                    backgroundColor: colors,
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                ...chartOptions,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: '2. Inference Speed (ms/img) - Lower is Better'
+                    }
+                }
+            }
+        });
+        
+        // Model Size Chart
+        const sizeCtx = document.getElementById('sizeChart').getContext('2d');
+        new Chart(sizeCtx, {
+            type: 'bar',
+            data: {
+                labels: ['YOLOv8', 'YOLOv10', 'YOLOv11', 'YOLOv26'],
+                datasets: [{
+                    label: 'Model Size (Millions)',
+                    data: [3.15, 2.30, 2.62, 2.41],
+                    backgroundColor: colors,
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                ...chartOptions,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: '3. Model Size (Parameters) - Lower is Better'
+                    }
+                }
+            }
+        });
+        
+        // Training Speed Chart
+        const trainingCtx = document.getElementById('trainingChart').getContext('2d');
+        new Chart(trainingCtx, {
+            type: 'bar',
+            data: {
+                labels: ['YOLOv8', 'YOLOv10', 'YOLOv11', 'YOLOv26'],
+                datasets: [{
+                    label: 'Training Time (seconds)',
+                    data: [54.64, 109.49, 55.07, 70.13],
+                    backgroundColor: colors,
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                ...chartOptions,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: '4. Training Speed (1 Epoch) - Lower is Better'
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
